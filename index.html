@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>ラジオ投稿ツール</title>
+    <style>
+        /* 簡単なデザイン調整 */
+        body { font-family: sans-serif; max-width: 600px; margin: 20px auto; padding: 10px; }
+        textarea, input, select { width: 100%; margin-bottom: 15px; padding: 8px; box-sizing: border-box; }
+        button { padding: 10px 20px; cursor: pointer; background: #1da1f2; color: white; border: none; border-radius: 5px; }
+        .tab-content { border: 1px solid #ccc; padding: 15px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+    <h2>📻 ラジオ投稿ツール</h2>
+
+    <div class="tab-content">
+        <label>ラジオネーム</label>
+        <input type="text" id="radioName" placeholder="ペンネームを入力">
+
+        <label>テーマ選択</label>
+        <select id="themeSelect"></select>
+
+        <label>本文</label>
+        <textarea id="body" rows="5" placeholder="投稿内容を書いてね"></textarea>
+
+        <button onclick="postToX()">Xでポストする</button>
+    </div>
+
+    <hr>
+
+    <h3>🛠 設定（プロフ共有用）</h3>
+    <p><small>テーマを編集した後、下のボタンを押して発行されたURLをXのプロフに貼ってください。</small></p>
+    <button style="background: #28a745;" onclick="generateShareUrl()">編集内容を保存した共有URLをコピー</button>
+    <button onclick="editThemes()">テーマを編集する</button>
+
+    <script>
+        // ★ここを好きなタグに変えてください
+        const HASHTAG = "#STU48 #番組名"; 
+
+        const DEFAULT_THEMES = ["ふつおた", "今週のメールテーマ", "大喜利コーナー"];
+        const STORAGE_KEY = 'radio_tool_themes';
+
+        // URLパラメータからテーマを読み込む機能
+        function loadThemes() {
+            const params = new URLSearchParams(window.location.search);
+            const shared = params.get('themes');
+            if (shared) {
+                try { return JSON.parse(decodeURIComponent(shared)); } catch(e) { console.error(e); }
+            }
+            const saved = localStorage.getItem(STORAGE_KEY);
+            return saved ? JSON.parse(saved) : [...DEFAULT_THEMES];
+        }
+
+        // テーマをセレクトボックスに反映
+        function renderThemes() {
+            const themes = loadThemes();
+            const select = document.getElementById('themeSelect');
+            select.innerHTML = themes.map(t => `<option value="${t}">${t}</option>`).join('');
+        }
+
+        // 共有URL生成（これをプロフに貼る）
+        function generateShareUrl() {
+            const currentThemes = loadThemes();
+            const baseUrl = window.location.origin + window.location.pathname;
+            const themeParam = encodeURIComponent(JSON.stringify(currentThemes));
+            const shareUrl = `${baseUrl}?themes=${themeParam}`;
+            
+            navigator.clipboard.writeText(shareUrl).then(() => {
+                alert("共有用URLをコピーしました！これをXのプロフィールに貼ってください。リンクを踏んだ人も同じテーマが表示されます。");
+            });
+        }
+
+        // テーマ編集（簡易版）
+        function editThemes() {
+            const current = loadThemes().join(',');
+            const input = prompt("テーマをカンマ区切りで入力してください", current);
+            if (input) {
+                const newThemes = input.split(',').map(t => t.trim());
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(newThemes));
+                renderThemes();
+            }
+        }
+
+        function postToX() {
+            const name = document.getElementById('radioName').value;
+            const theme = document.getElementById('themeSelect').value;
+            const body = document.getElementById('body').value;
+            
+            const text = `📻 ラジオネーム：${name}\n🎙 テーマ：${theme}\n\n${body}\n\n${HASHTAG}`;
+            const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        window.onload = renderThemes;
+    </script>
+</body>
+</html>
